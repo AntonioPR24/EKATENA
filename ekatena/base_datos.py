@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS documentos (
     paginas           INTEGER,
     fecha_registro    TEXT NOT NULL,
     estado            TEXT NOT NULL DEFAULT 'registrado',
+    empresa           TEXT,                     -- nombre detectado (solo se guarda aquí, en local)
     ruta_censurado    TEXT,
     zonas_censuradas  INTEGER,
     fecha_censura     TEXT,
@@ -45,6 +46,11 @@ def conectar(ruta_db):
     con = sqlite3.connect(ruta_db)
     con.row_factory = sqlite3.Row
     con.executescript(ESQUEMA)
+    # Bases de datos creadas con una versión anterior: añadir columnas nuevas
+    columnas = {f["name"] for f in con.execute("PRAGMA table_info(documentos)")}
+    if "empresa" not in columnas:
+        con.execute("ALTER TABLE documentos ADD COLUMN empresa TEXT")
+        con.commit()
     return con
 
 
@@ -86,6 +92,11 @@ def marcar_censurado(con, doc_id, ruta_censurado, zonas):
         "fecha_censura=?, notas=NULL WHERE id=?",
         (os.path.abspath(ruta_censurado), zonas, _ahora(), doc_id),
     )
+    con.commit()
+
+
+def guardar_empresa(con, doc_id, empresa):
+    con.execute("UPDATE documentos SET empresa=? WHERE id=?", (empresa, doc_id))
     con.commit()
 
 
@@ -134,6 +145,6 @@ def guardar_extraccion(con, doc_id, datos):
 def tabla_documentos(con):
     """Lista resumida de todos los documentos (para mostrar en el notebook)."""
     return con.execute(
-        "SELECT id, nombre_archivo, estado, paginas, zonas_censuradas, fecha_registro, notas "
+        "SELECT id, nombre_archivo, empresa, estado, paginas, zonas_censuradas, fecha_registro, notas "
         "FROM documentos ORDER BY num"
     ).fetchall()

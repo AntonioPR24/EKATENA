@@ -3,6 +3,8 @@
 ekatena.db
 entrada/
 censurados/
+Documentos para censurar/
+Documentos censurados/
 
 # Python
 .venv/
