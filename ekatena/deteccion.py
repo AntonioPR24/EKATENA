@@ -7,7 +7,7 @@ a esa zona (ZONA_NOMBRE) y dentro de ella se toma la línea siguiente a la del a
 Las coordenadas de la zona son FRACCIONES de la página (0 = arriba/izquierda,
 1 = abajo/derecha), así funcionan aunque el PDF tenga otro tamaño o resolución.
 """
-from .pdf_ocr import normalizar
+from .pdf_ocr import localizar_texto, normalizar
 
 # Líneas que vienen después del nombre y nunca son el nombre
 NO_ES_NOMBRE = ("CREACION", "ULTIMAACTUALIZACION", "REPORTE")
@@ -50,6 +50,8 @@ def palabras_en_zona(info_pagina, zona):
 def detectar_nombre(paginas, zona, ancla="Reporte"):
     """Devuelve (nombre, linea) o (None, motivo) si no se pudo detectar con seguridad.
 
+    Si `ancla` está vacía, el nombre es TODO el texto que hay dentro de `zona`
+    (para cuando se conocen las coordenadas exactas del nombre).
     `linea` incluye las coordenadas en puntos del nombre detectado.
     """
     if 1 not in paginas:
@@ -57,6 +59,16 @@ def detectar_nombre(paginas, zona, ancla="Reporte"):
     lineas = agrupar_lineas(palabras_en_zona(paginas[1], zona))
     if not lineas:
         return None, "no hay texto en la zona del nombre (revisa ZONA_NOMBRE)"
+
+    if not ancla:
+        palabras = [p for l in lineas for p in l["palabras"]]
+        nombre = " ".join(l["texto"] for l in lineas).strip()
+        if len(normalizar(nombre)) < 3:
+            return None, f"el texto de la zona no parece un nombre: {nombre!r}"
+        caja = {"texto": nombre,
+                "x0": min(p["x0"] for p in palabras), "top": min(p["top"] for p in palabras),
+                "x1": max(p["x1"] for p in palabras), "bottom": max(p["bottom"] for p in palabras)}
+        return nombre, caja
 
     ancla_norm = normalizar(ancla)
     idx = next((i for i, l in enumerate(lineas) if normalizar(l["texto"]).startswith(ancla_norm)), None)
@@ -82,5 +94,18 @@ def lineas_de_zona(paginas, zona):
             "texto": l["texto"],
             "x0": l["x0"] / info["ancho"], "top": l["top"] / info["alto"],
             "x1": l["x1"] / info["ancho"], "bottom": l["bottom"] / info["alto"],
+        })
+    return resultado
+
+
+def investigar_nombre(paginas, nombre):
+    """Herramienta temporal: busca `nombre` escrito a mano y devuelve dónde aparece,
+    con coordenadas en puntos y en fracciones de la página (las que usa ZONA_NOMBRE)."""
+    resultado = []
+    for r in localizar_texto(paginas, nombre):
+        info = paginas[r["pagina"]]
+        resultado.append(r | {
+            "fx0": r["x0"] / info["ancho"], "ftop": r["top"] / info["alto"],
+            "fx1": r["x1"] / info["ancho"], "fbottom": r["bottom"] / info["alto"],
         })
     return resultado
