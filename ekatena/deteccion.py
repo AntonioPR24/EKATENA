@@ -37,10 +37,18 @@ def agrupar_lineas(palabras):
     return sorted(lineas, key=lambda l: l["top"])
 
 
+def zona_en_puntos(info_pagina, zona):
+    """`zona` = (x0, top, x1, bottom). Si todos los valores son <= 1 se toman como fracciones
+    de la página; si no, como puntos (los mismos que muestra la herramienta temporal)."""
+    if max(zona) <= 1:
+        ancho, alto = info_pagina["ancho"], info_pagina["alto"]
+        return zona[0] * ancho, zona[1] * alto, zona[2] * ancho, zona[3] * alto
+    return tuple(zona)
+
+
 def palabras_en_zona(info_pagina, zona):
-    """Palabras cuyo centro cae dentro de `zona` = (x0, top, x1, bottom) en fracciones de la página."""
-    ancho, alto = info_pagina["ancho"], info_pagina["alto"]
-    zx0, zy0, zx1, zy1 = zona[0] * ancho, zona[1] * alto, zona[2] * ancho, zona[3] * alto
+    """Palabras cuyo centro cae dentro de `zona` (en puntos o en fracciones de la página)."""
+    zx0, zy0, zx1, zy1 = zona_en_puntos(info_pagina, zona)
     return [
         p for p in info_pagina["palabras"]
         if zx0 <= (p["x0"] + p["x1"]) / 2 <= zx1 and zy0 <= (p["top"] + p["bottom"]) / 2 <= zy1
