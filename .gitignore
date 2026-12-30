@@ -5,6 +5,8 @@ entrada/
 censurados/
 Documentos para censurar/
 Documentos censurados/
+*.csv
+*.xlsx
 
 # Python
 .venv/
